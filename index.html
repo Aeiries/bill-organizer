@@ -76,6 +76,16 @@
   .seg button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink);
     box-shadow:0 2px 8px -2px rgba(11,42,77,.4)}
   .settings-close{margin-top:16px}
+  /* views + category tabs */
+  .view[hidden]{display:none}
+  .settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .settings-head h2{font-size:24px}
+  .about{color:var(--ink-2);font-size:14px;margin:22px 4px 0}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+  .tab{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);
+    border-radius:999px;padding:8px 15px;font-weight:700;font-size:14.5px}
+  .tab .count{font-weight:600;margin-left:6px;font-size:13px;opacity:.75}
+  .tab[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
   /* summary strip */
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:2px 0 22px}
   .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
@@ -178,7 +188,7 @@
       <h1>Your bills, in one place</h1>
       <p class="lede">Add each bill once — what it is, what it costs, and when it's due. Your list saves on this device and is still here when you reopen the app. The list keeps what's due next on top, flags anything overdue, and every bill can carry a link straight to where you pay it.</p>
     </div>
-    <button type="button" class="gear-btn" id="settingsBtn" aria-label="Settings" aria-expanded="false" aria-controls="settingsPanel">
+    <button type="button" class="gear-btn" id="settingsBtn" aria-label="Settings" aria-expanded="false" aria-controls="settingsView">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
   </div>
@@ -186,25 +196,14 @@
 
 <div class="wrap">
 
-  <section class="card settings no-print" id="settingsPanel" aria-labelledby="settingsTitle" hidden>
-    <div class="card-head"><h2 id="settingsTitle">Settings</h2></div>
-    <label id="appearanceLabel">Appearance</label>
-    <div class="seg" role="group" aria-labelledby="appearanceLabel">
-      <button type="button" data-appearance-option="system" aria-pressed="true">System</button>
-      <button type="button" data-appearance-option="light" aria-pressed="false">Light</button>
-      <button type="button" data-appearance-option="dark" aria-pressed="false">Dark</button>
-    </div>
-    <p class="hint">System follows your phone's light / dark setting. Light and Dark stay put until you change them.</p>
-    <div class="settings-close">
-      <button type="button" class="btn btn-ghost btn-sm" id="settingsClose">Close settings</button>
-    </div>
-  </section>
-
+  <div id="mainView" class="view">
   <section class="stats" aria-label="Summary">
     <div class="stat"><div class="num" id="statDue">$0.00</div><div class="lbl">Still to pay on bills due in the next 30 days</div></div>
     <div class="stat" id="statOverdueCard"><div class="num" id="statOverdue">0</div><div class="lbl">Overdue bills</div></div>
     <div class="stat"><div class="num" id="statCount">0</div><div class="lbl">Bills tracked</div></div>
   </section>
+
+  <div class="tabs" id="catTabs" role="group" aria-label="Filter bills by category"></div>
 
   <div class="layout">
     <!-- Add / edit form -->
@@ -281,8 +280,10 @@
             <option value="all">All bills</option><option value="unpaid">Unpaid</option>
             <option value="overdue">Overdue</option><option value="paid">Paid / done</option>
           </select>
-          <select id="filterCat" aria-label="Filter by category">
-            <option value="all">All categories</option>
+          <select id="sortBy" aria-label="Sort bills">
+            <option value="due">Sort: Due date</option>
+            <option value="name">Sort: Name A–Z</option>
+            <option value="amount">Sort: Amount (high to low)</option>
           </select>
         </div>
         <div id="billList"></div>
@@ -290,6 +291,24 @@
       </div>
     </section>
   </div>
+  </div><!-- /mainView -->
+
+  <div id="settingsView" class="view" hidden>
+    <div class="settings-head">
+      <h2>Settings</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="settingsBack">&larr; Back to bills</button>
+    </div>
+
+    <section class="card" aria-labelledby="appearanceTitle">
+      <div class="card-head"><h2 id="appearanceTitle" style="font-size:18px">Appearance</h2></div>
+      <label id="appearanceLabel">How the app looks</label>
+      <div class="seg" role="group" aria-labelledby="appearanceLabel">
+        <button type="button" data-appearance-option="system" aria-pressed="true">System</button>
+        <button type="button" data-appearance-option="light" aria-pressed="false">Light</button>
+        <button type="button" data-appearance-option="dark" aria-pressed="false">Dark</button>
+      </div>
+      <p class="hint">System follows your phone's light / dark setting. Light and Dark stay put until you change them.</p>
+    </section>
 
   <div class="two-col">
     <!-- Install -->
@@ -333,7 +352,8 @@
     </section>
   </div>
 
-  <footer>Your bills are saved on this device and reload when you reopen the app. Bills you mark paid move their due date forward automatically for monthly, quarterly, and yearly bills.</footer>
+    <p class="about">About — Bill Organizer keeps your bills only on this device; nothing is sent anywhere. Bills you mark paid move their due date forward automatically for monthly, quarterly, and yearly bills.</p>
+  </div><!-- /settingsView -->
 </div>
 <script>
 (function(){
@@ -367,16 +387,35 @@
       applyAppearance(this.getAttribute("data-appearance-option"));
     });
   }
-  var settingsPanel = $("settingsPanel"), settingsBtn = $("settingsBtn");
+  var mainView = $("mainView"), settingsView = $("settingsView"), settingsBtn = $("settingsBtn");
   function setSettingsOpen(open){
-    settingsPanel.hidden = !open;
+    settingsView.hidden = !open;
+    mainView.hidden = open;
     settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    if(open) settingsPanel.scrollIntoView({behavior:"smooth", block:"nearest"});
+    window.scrollTo(0, 0);
+    if(open){ var bb = $("settingsBack"); if(bb) bb.focus(); }
   }
   settingsBtn.addEventListener("click", function(){
-    setSettingsOpen(settingsPanel.hidden);
+    setSettingsOpen(settingsView.hidden);
   });
-  $("settingsClose").addEventListener("click", function(){ setSettingsOpen(false); settingsBtn.focus(); });
+  $("settingsBack").addEventListener("click", function(){ setSettingsOpen(false); settingsBtn.focus(); });
+
+  // ---- sort order (remembered on this device) + active category tab ----
+  var SORT_KEY = "bill-organizer-sort";
+  var sortMode = "due";
+  try { var sv = localStorage.getItem(SORT_KEY); if(sv==="name" || sv==="amount" || sv==="due") sortMode = sv; } catch(e){}
+  var activeCat = "all";
+  $("sortBy").value = sortMode;
+  $("sortBy").addEventListener("change", function(){
+    sortMode = this.value;
+    try { localStorage.setItem(SORT_KEY, sortMode); } catch(e){ /* choice lasts this session */ }
+    render();
+  });
+  $("catTabs").addEventListener("click", function(e){
+    var t = e.target.closest("[data-cat]"); if(!t) return;
+    activeCat = t.getAttribute("data-cat");
+    render();
+  });
 
   function normalizeBill(x, i){
     if(!x || !x.name) return null;
@@ -449,9 +488,22 @@
   }
 
   function render(){
-    // stats
+    // category tabs: All first, then one tab per category in use, with counts
+    var cats = [];
+    bills.forEach(function(b){ if(cats.indexOf(b.category)<0) cats.push(b.category); });
+    cats.sort();
+    if(activeCat!=="all" && cats.indexOf(activeCat)<0) activeCat = "all";
+    var tabsHtml = '<button type="button" class="tab" data-cat="all" aria-pressed="'+(activeCat==="all")+'">All<span class="count">'+bills.length+'</span></button>';
+    cats.forEach(function(c){
+      var n = 0; bills.forEach(function(b){ if(b.category===c) n++; });
+      tabsHtml += '<button type="button" class="tab" data-cat="'+esc(c)+'" aria-pressed="'+(activeCat===c)+'">'+esc(c)+'<span class="count">'+n+'</span></button>';
+    });
+    $("catTabs").innerHTML = tabsHtml;
+
+    // stats reflect the selected tab
+    var scoped = activeCat==="all" ? bills : bills.filter(function(b){ return b.category===activeCat; });
     var dueTotal = 0, overdueCount = 0;
-    bills.forEach(function(b){
+    scoped.forEach(function(b){
       var du = daysUntil(b.due);
       if(isOverdue(b)) overdueCount++;
       if(!isDone(b) && du!==null && du<=30 && b.amount) dueTotal += Number(b.amount);
@@ -459,21 +511,18 @@
     $("statDue").textContent = fmtMoney(dueTotal);
     $("statOverdue").textContent = overdueCount;
     $("statOverdueCard").className = "stat" + (overdueCount>0 ? " alert" : "");
-    $("statCount").textContent = bills.length;
-
-    // category filter options
-    var catSel = $("filterCat"), curCat = catSel.value;
-    var cats = [];
-    bills.forEach(function(b){ if(cats.indexOf(b.category)<0) cats.push(b.category); });
-    cats.sort();
-    catSel.innerHTML = '<option value="all">All categories</option>' + cats.map(function(c){
-      return '<option value="'+esc(c)+'"'+(c===curCat?" selected":"")+'>'+esc(c)+'</option>'; }).join("");
-    if(cats.indexOf(curCat)<0) catSel.value = "all";
+    $("statCount").textContent = scoped.length;
 
     var q = $("searchBox").value.trim().toLowerCase();
-    var fs = $("filterStatus").value, fc = catSel.value;
+    var fs = $("filterStatus").value, fc = activeCat;
 
     var sorted = bills.slice().sort(function(a,b){
+      if(sortMode==="name") return a.name.localeCompare(b.name);
+      if(sortMode==="amount"){
+        var aa = a.amount==null ? -1 : Number(a.amount), ab = b.amount==null ? -1 : Number(b.amount);
+        if(ab!==aa) return ab - aa;
+        return a.name.localeCompare(b.name);
+      }
       var da = parseDate(a.due), db = parseDate(b.due);
       if(isDone(a) && !isDone(b)) return 1;
       if(!isDone(a) && isDone(b)) return -1;
@@ -502,7 +551,7 @@
       return;
     }
     if(shown.length===0){
-      listEl.innerHTML = '<div class="empty"><p>No bills match that search or filter.</p></div>';
+      listEl.innerHTML = '<div class="empty"><p>No bills match that search' + (activeCat!=="all" ? ' in ' + esc(activeCat) : '') + '.</p></div>';
       return;
     }
 
@@ -643,7 +692,6 @@
 
   $("searchBox").addEventListener("input", render);
   $("filterStatus").addEventListener("change", render);
-  $("filterCat").addEventListener("change", render);
 
   // ---- backup: export / import ----
   function download(filename, text, type){
