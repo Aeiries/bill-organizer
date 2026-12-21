@@ -550,6 +550,36 @@
   }
   var bills = loadBills();
 
+  // ---- AutoPay: on load, any AutoPay bill whose due date has arrived marks
+  // itself paid, using the same steps as the Mark paid button (paid count +1,
+  // last paid recorded, due date advanced by frequency; one-time bills become
+  // done). If several due dates passed while the app was closed, it catches
+  // up one payment at a time until the next due date is in the future, and
+  // last paid ends up as the most recent due date that passed. Manual-pay
+  // bills are never touched. Returns how many bills were marked. ----
+  function applyAutoPay(){
+    var marked = 0;
+    bills.forEach(function(b){
+      if(!b.autopay || isDone(b)) return;
+      var du = daysUntil(b.due);
+      if(du===null || du>0) return;
+      marked++;
+      if(b.freq==="once"){
+        b.paidCount = (b.paidCount||0) + 1;
+        b.lastPaid = b.due;
+      } else {
+        while(daysUntil(b.due)<=0){
+          b.lastPaid = b.due;
+          b.paidCount = (b.paidCount||0) + 1;
+          b.due = advance(b.due, b.freq);
+        }
+      }
+    });
+    if(marked>0) saveBills();
+    return marked;
+  }
+  var autoPaidOnLoad = applyAutoPay();
+
   var form = $("billForm"), listEl = $("billList");
 
   function todayStart(){ var d = new Date(); d.setHours(0,0,0,0); return d; }
@@ -857,8 +887,11 @@
     if(pendingImport){ bills = pendingImport; pendingImport = null; saveBills(); }
     $("importConfirm").classList.remove("show");
     setDrawer(false);
+    var autoMarked = applyAutoPay();
     resetForm(); render(); showView("bills");
-    toast($("listToast"), "Backup imported — your bills are loaded and saved on this device.");
+    toast($("listToast"), autoMarked>0
+      ? "Backup imported. AutoPay marked " + autoMarked + (autoMarked===1 ? " bill" : " bills") + " as paid."
+      : "Backup imported — your bills are loaded and saved on this device.");
   });
   $("importNo").addEventListener("click", function(){
     pendingImport = null;
@@ -883,6 +916,9 @@
   });
 
   render();
+  if(autoPaidOnLoad>0){
+    toast($("listToast"), "AutoPay marked " + autoPaidOnLoad + (autoPaidOnLoad===1 ? " bill" : " bills") + " as paid.");
+  }
 })();
 </script>
 <script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); }); }</script>
