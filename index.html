@@ -57,7 +57,7 @@
   h3{font-size:16px;font-weight:700}
   /* compact header */
   .topbar{background:var(--navy);color:var(--navy-ink);position:sticky;top:0;z-index:30}
-  .topbar-in{max-width:760px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .topbar-in{max-width:760px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:flex-start;gap:12px}
   .topbar .app-name{font-size:19px;font-weight:800;letter-spacing:-.01em}
   .topbar .app-sub{font-size:13px;color:#b9cfe8;margin-top:1px}
   .menu-btn{flex:0 0 auto;width:46px;height:46px;border-radius:999px;border:1px solid rgba(255,255,255,.4);
@@ -196,7 +196,18 @@
     border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:19px;line-height:1;
     display:flex;align-items:center;justify-content:center}
   .drawer-close:hover{background:var(--surface-2)}
-  .drawer .card{padding:16px}
+  /* accordion menu rows — sections start collapsed, one opens at a time */
+  .menu-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .menu-item + .menu-item{margin-top:10px}
+  .menu-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+    background:transparent;border:0;color:var(--ink);font-weight:700;font-size:16.5px;text-align:left;
+    padding:15px 16px;min-height:56px}
+  .menu-row:hover{background:var(--surface-2)}
+  .menu-row .chev{flex:0 0 auto;color:var(--ink-2);font-size:14px;line-height:1;transition:transform .2s ease}
+  .menu-row[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .menu-body{padding:2px 16px 16px}
+  .menu-body[hidden]{display:none}
+  .menu-body .about{margin:0}
   body.drawer-open{overflow:hidden}
   @media (prefers-reduced-motion: reduce){.drawer,.drawer-overlay{transition:none}}
   @media print{.no-print{display:none !important}body{background:#fff;padding-bottom:0}.topbar{background:#fff;color:var(--ink)}.card,.bill,.summary{box-shadow:none}}
@@ -205,11 +216,11 @@
 <body>
 <header class="topbar no-print">
   <div class="topbar-in">
+    <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer"><span aria-hidden="true">☰</span></button>
     <div>
       <div class="app-name">Bills</div>
       <div class="app-sub">What&rsquo;s due next, first</div>
     </div>
-    <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer"><span aria-hidden="true">☰</span></button>
   </div>
 </header>
 
@@ -324,56 +335,67 @@
     <button type="button" class="drawer-close" id="drawerClose" aria-label="Close menu"><span aria-hidden="true">✕</span></button>
   </div>
 
-    <section class="card" aria-labelledby="appearanceTitle">
-      <div class="card-head"><h2 id="appearanceTitle" style="font-size:18px">Appearance</h2></div>
-      <label id="appearanceLabel">How the app looks</label>
-      <div class="seg" role="group" aria-labelledby="appearanceLabel">
-        <button type="button" data-appearance-option="system" aria-pressed="true">System</button>
-        <button type="button" data-appearance-option="light" aria-pressed="false">Light</button>
-        <button type="button" data-appearance-option="dark" aria-pressed="false">Dark</button>
+    <section class="menu-item">
+      <button type="button" class="menu-row" id="appearanceRow" aria-expanded="false" aria-controls="appearanceBody">Appearance<span class="chev" aria-hidden="true">▾</span></button>
+      <div class="menu-body" id="appearanceBody" role="region" aria-labelledby="appearanceRow" hidden>
+        <label id="appearanceLabel">How the app looks</label>
+        <div class="seg" role="group" aria-labelledby="appearanceLabel">
+          <button type="button" data-appearance-option="system" aria-pressed="true">System</button>
+          <button type="button" data-appearance-option="light" aria-pressed="false">Light</button>
+          <button type="button" data-appearance-option="dark" aria-pressed="false">Dark</button>
+        </div>
+        <p class="hint">System follows your phone's light / dark setting. Light and Dark stay put until you change them.</p>
       </div>
-      <p class="hint">System follows your phone's light / dark setting. Light and Dark stay put until you change them.</p>
     </section>
 
-    <section class="card no-print" aria-labelledby="backupTitle">
-      <div class="card-head"><h2 id="backupTitle" style="font-size:18px">Backup &amp; restore</h2></div>
-      <p style="margin:0">Your bills save automatically on this device as you add and update them. Download a backup file and keep it somewhere safe — if you switch phones or browsers, bring it back with Import and pick up right where you left off.</p>
-      <div class="backup-actions">
-        <button type="button" class="btn btn-primary" id="exportJson">Download backup (.json)</button>
-        <button type="button" class="btn btn-ghost" id="exportCsv">Download list (.csv)</button>
-        <label class="btn btn-ghost file-label" for="importFile">Import a backup</label>
-        <input type="file" id="importFile" accept=".json,application/json" />
-      </div>
-      <div class="toast" id="backupToast" role="status"></div>
-      <div class="confirm-box" id="importConfirm">
-        <p>Importing replaces the bills currently shown with the ones in that file. Continue?</p>
-        <div class="form-actions">
-          <button type="button" class="btn btn-primary btn-sm" id="importYes">Yes, import</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="importNo">Cancel</button>
+    <section class="menu-item no-print">
+      <button type="button" class="menu-row" id="backupRow" aria-expanded="false" aria-controls="backupBody">Backup &amp; restore<span class="chev" aria-hidden="true">▾</span></button>
+      <div class="menu-body" id="backupBody" role="region" aria-labelledby="backupRow" hidden>
+        <p style="margin:0">Your bills save automatically on this device as you add and update them. Download a backup file and keep it somewhere safe — if you switch phones or browsers, bring it back with Import and pick up right where you left off.</p>
+        <div class="backup-actions">
+          <button type="button" class="btn btn-primary" id="exportJson">Download backup (.json)</button>
+          <button type="button" class="btn btn-ghost" id="exportCsv">Download list (.csv)</button>
+          <label class="btn btn-ghost file-label" for="importFile">Import a backup</label>
+          <input type="file" id="importFile" accept=".json,application/json" />
+        </div>
+        <div class="toast" id="backupToast" role="status"></div>
+        <div class="confirm-box" id="importConfirm">
+          <p>Importing replaces the bills currently shown with the ones in that file. Continue?</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="importYes">Yes, import</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="importNo">Cancel</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="card no-print" aria-labelledby="installTitle">
-      <div class="card-head"><h2 id="installTitle" style="font-size:18px">Get it as an app</h2></div>
-      <p style="margin:0">Put this organizer on your home screen so it opens like any other app — no app store needed.</p>
-      <p style="margin:14px 0 0"><button type="button" class="btn btn-primary" id="installBtn" disabled>Install app</button></p>
-      <p class="hint" id="installHint">If the install button stays greyed out, use the steps for your phone:</p>
-      <h3 style="margin-top:16px">Android (Chrome)</h3>
-      <ol class="steps">
-        <li>Tap the <span class="kbd">⋮</span> menu in the top corner of Chrome.</li>
-        <li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>
-        <li>Tap <strong>Install</strong> — the icon lands on your home screen.</li>
-      </ol>
-      <h3 style="margin-top:16px">iPhone (Safari)</h3>
-      <ol class="steps">
-        <li>Tap the <strong>Share</strong> button at the bottom of Safari.</li>
-        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-        <li>Tap <strong>Add</strong> — the icon lands on your home screen.</li>
-      </ol>
+    <section class="menu-item no-print">
+      <button type="button" class="menu-row" id="installRow" aria-expanded="false" aria-controls="installBody">Get it as an app<span class="chev" aria-hidden="true">▾</span></button>
+      <div class="menu-body" id="installBody" role="region" aria-labelledby="installRow" hidden>
+        <p style="margin:0">Put this organizer on your home screen so it opens like any other app — no app store needed.</p>
+        <p style="margin:14px 0 0"><button type="button" class="btn btn-primary" id="installBtn" disabled>Install app</button></p>
+        <p class="hint" id="installHint">If the install button stays greyed out, use the steps for your phone:</p>
+        <h3 style="margin-top:16px">Android (Chrome)</h3>
+        <ol class="steps">
+          <li>Tap the <span class="kbd">⋮</span> menu in the top corner of Chrome.</li>
+          <li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>
+          <li>Tap <strong>Install</strong> — the icon lands on your home screen.</li>
+        </ol>
+        <h3 style="margin-top:16px">iPhone (Safari)</h3>
+        <ol class="steps">
+          <li>Tap the <strong>Share</strong> button at the bottom of Safari.</li>
+          <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong> — the icon lands on your home screen.</li>
+        </ol>
+      </div>
     </section>
 
-    <p class="about">About — Bill Organizer keeps your bills only on this device; nothing is sent anywhere. Bills you mark paid move their due date forward automatically for monthly, quarterly, and yearly bills.</p>
+    <section class="menu-item">
+      <button type="button" class="menu-row" id="aboutRow" aria-expanded="false" aria-controls="aboutBody">About<span class="chev" aria-hidden="true">▾</span></button>
+      <div class="menu-body" id="aboutBody" role="region" aria-labelledby="aboutRow" hidden>
+        <p class="about">Bill Organizer keeps your bills only on this device; nothing is sent anywhere. Bills you mark paid move their due date forward automatically for monthly, quarterly, and yearly bills.</p>
+      </div>
+    </section>
 </aside><!-- /drawer -->
 
 <nav class="bottom-nav no-print" aria-label="Main">
@@ -444,9 +466,29 @@
     menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
     navMenu.setAttribute("aria-expanded", open ? "true" : "false");
     document.body.classList.toggle("drawer-open", open);
-    if(open){ $("drawerClose").focus(); }
+    if(open){ collapseMenu(null); $("drawerClose").focus(); }
     else if(lastDrawerTrigger && lastDrawerTrigger.focus){ lastDrawerTrigger.focus(); }
   }
+  // ---- drawer accordion: rows start collapsed; one section open at a time ----
+  var menuRows = document.querySelectorAll(".menu-row");
+  function setMenuRow(row, open){
+    row.setAttribute("aria-expanded", open ? "true" : "false");
+    var body = $(row.getAttribute("aria-controls"));
+    if(body) body.hidden = !open;
+  }
+  function collapseMenu(except){
+    for(var i=0;i<menuRows.length;i++){
+      if(menuRows[i]!==except) setMenuRow(menuRows[i], false);
+    }
+  }
+  for(var mi=0; mi<menuRows.length; mi++){
+    menuRows[mi].addEventListener("click", function(){
+      var willOpen = this.getAttribute("aria-expanded")!=="true";
+      collapseMenu(this);
+      setMenuRow(this, willOpen);
+    });
+  }
+
   menuBtn.addEventListener("click", function(){ setDrawer(!drawerOpen, menuBtn); });
   navMenu.addEventListener("click", function(){ setDrawer(!drawerOpen, navMenu); });
   $("drawerClose").addEventListener("click", function(){ setDrawer(false); });
