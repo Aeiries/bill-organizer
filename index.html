@@ -60,9 +60,10 @@
   .topbar-in{max-width:760px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
   .topbar .app-name{font-size:19px;font-weight:800;letter-spacing:-.01em}
   .topbar .app-sub{font-size:13px;color:#b9cfe8;margin-top:1px}
-  .settings-link{flex:0 0 auto;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);
-    color:#fff;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14.5px;min-height:44px}
-  .settings-link:hover{background:rgba(255,255,255,.2)}
+  .menu-btn{flex:0 0 auto;width:46px;height:46px;border-radius:999px;border:1px solid rgba(255,255,255,.4);
+    background:rgba(255,255,255,.1);color:#fff;font-size:21px;line-height:1;
+    display:flex;align-items:center;justify-content:center}
+  .menu-btn:hover{background:rgba(255,255,255,.2)}
   .wrap{max-width:760px;margin:0 auto;padding:14px 14px 28px}
   .view[hidden]{display:none}
   /* slim summary strip */
@@ -179,6 +180,25 @@
   .nav-btn.add{background:var(--primary);color:var(--primary-ink)}
   .nav-btn.add[aria-current="page"]{background:var(--primary-hover);color:var(--primary-ink)}
   footer{margin-top:24px;color:var(--ink-2);font-size:13.5px;text-align:center}
+  /* side menu drawer */
+  .drawer-overlay{position:fixed;inset:0;background:rgba(7,20,38,.55);opacity:0;pointer-events:none;
+    transition:opacity .25s ease;z-index:50}
+  .drawer-overlay.open{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;left:0;bottom:0;width:min(330px,86vw);background:var(--bg);z-index:60;
+    transform:translateX(-105%);visibility:hidden;transition:transform .28s ease,visibility 0s linear .28s;
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:calc(12px + max(env(safe-area-inset-top, 0px), 0px)) 14px calc(20px + max(env(safe-area-inset-bottom, 0px), 0px));
+    box-shadow:12px 0 32px -12px rgba(0,0,0,.45)}
+  .drawer.open{transform:translateX(0);visibility:visible;transition:transform .28s ease}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}
+  .drawer-head h2{font-size:20px}
+  .drawer-close{flex:0 0 auto;width:44px;height:44px;min-height:44px;border-radius:999px;
+    border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:19px;line-height:1;
+    display:flex;align-items:center;justify-content:center}
+  .drawer-close:hover{background:var(--surface-2)}
+  .drawer .card{padding:16px}
+  body.drawer-open{overflow:hidden}
+  @media (prefers-reduced-motion: reduce){.drawer,.drawer-overlay{transition:none}}
   @media print{.no-print{display:none !important}body{background:#fff;padding-bottom:0}.topbar{background:#fff;color:var(--ink)}.card,.bill,.summary{box-shadow:none}}
 </style>
 </head>
@@ -189,7 +209,7 @@
       <div class="app-name">Bills</div>
       <div class="app-sub">What&rsquo;s due next, first</div>
     </div>
-    <button type="button" class="settings-link" id="settingsBtn" aria-expanded="false" aria-controls="settingsView">Settings</button>
+    <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer"><span aria-hidden="true">☰</span></button>
   </div>
 </header>
 
@@ -294,12 +314,15 @@
     </section>
   </div><!-- /formView -->
 
-  <!-- ===== Settings ===== -->
-  <div id="settingsView" class="view" hidden>
-    <div class="view-head">
-      <h2>Settings</h2>
-      <button type="button" class="btn btn-ghost btn-sm" id="settingsBack">&larr; Bills</button>
-    </div>
+</div><!-- /wrap -->
+
+<!-- ===== Side menu drawer ===== -->
+<div class="drawer-overlay no-print" id="drawerOverlay"></div>
+<aside class="drawer no-print" id="drawer" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>Menu</h2>
+    <button type="button" class="drawer-close" id="drawerClose" aria-label="Close menu"><span aria-hidden="true">✕</span></button>
+  </div>
 
     <section class="card" aria-labelledby="appearanceTitle">
       <div class="card-head"><h2 id="appearanceTitle" style="font-size:18px">Appearance</h2></div>
@@ -351,14 +374,13 @@
     </section>
 
     <p class="about">About — Bill Organizer keeps your bills only on this device; nothing is sent anywhere. Bills you mark paid move their due date forward automatically for monthly, quarterly, and yearly bills.</p>
-  </div><!-- /settingsView -->
-</div>
+</aside><!-- /drawer -->
 
 <nav class="bottom-nav no-print" aria-label="Main">
   <div class="bottom-nav-in">
-    <button type="button" class="nav-btn" id="navBills" aria-current="page"><span class="nav-ico" aria-hidden="true">☰</span>Bills</button>
+    <button type="button" class="nav-btn" id="navBills" aria-current="page"><span class="nav-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"/></svg></span>Bills</button>
     <button type="button" class="nav-btn add" id="navAdd"><span class="nav-ico" aria-hidden="true">＋</span>Add bill</button>
-    <button type="button" class="nav-btn" id="navSettings"><span class="nav-ico" aria-hidden="true">⚙</span>Settings</button>
+    <button type="button" class="nav-btn" id="navMenu" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer"><span class="nav-ico" aria-hidden="true">☰</span>Menu</button>
   </div>
 </nav>
 
@@ -395,25 +417,43 @@
     });
   }
 
-  // ---- views: bills / form / settings ----
-  var mainView = $("mainView"), formView = $("formView"), settingsView = $("settingsView"), settingsBtn = $("settingsBtn");
+  // ---- views: bills / form ----
+  var mainView = $("mainView"), formView = $("formView");
   var currentView = "bills";
   function showView(name){
     currentView = name;
     mainView.hidden = name!=="bills";
     formView.hidden = name!=="form";
-    settingsView.hidden = name!=="settings";
-    settingsBtn.setAttribute("aria-expanded", name==="settings" ? "true" : "false");
     $("navBills").setAttribute("aria-current", name==="bills" ? "page" : "false");
     if(name==="form") $("navAdd").setAttribute("aria-current", "page"); else $("navAdd").removeAttribute("aria-current");
-    if(name==="settings") $("navSettings").setAttribute("aria-current", "page"); else $("navSettings").removeAttribute("aria-current");
     window.scrollTo(0, 0);
   }
-  settingsBtn.addEventListener("click", function(){ showView(currentView==="settings" ? "bills" : "settings"); });
-  $("settingsBack").addEventListener("click", function(){ showView("bills"); });
   $("navBills").addEventListener("click", function(){ showView("bills"); });
-  $("navSettings").addEventListener("click", function(){ showView("settings"); });
   $("navAdd").addEventListener("click", function(){ resetForm(); showView("form"); $("fName").focus(); });
+
+  // ---- side menu drawer ----
+  var drawer = $("drawer"), drawerOverlay = $("drawerOverlay");
+  var menuBtn = $("menuBtn"), navMenu = $("navMenu");
+  var drawerOpen = false, lastDrawerTrigger = null;
+  function setDrawer(open, trigger){
+    drawerOpen = open;
+    if(open && trigger) lastDrawerTrigger = trigger;
+    drawer.classList.toggle("open", open);
+    drawerOverlay.classList.toggle("open", open);
+    drawer.setAttribute("aria-hidden", open ? "false" : "true");
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    navMenu.setAttribute("aria-expanded", open ? "true" : "false");
+    document.body.classList.toggle("drawer-open", open);
+    if(open){ $("drawerClose").focus(); }
+    else if(lastDrawerTrigger && lastDrawerTrigger.focus){ lastDrawerTrigger.focus(); }
+  }
+  menuBtn.addEventListener("click", function(){ setDrawer(!drawerOpen, menuBtn); });
+  navMenu.addEventListener("click", function(){ setDrawer(!drawerOpen, navMenu); });
+  $("drawerClose").addEventListener("click", function(){ setDrawer(false); });
+  drawerOverlay.addEventListener("click", function(){ setDrawer(false); });
+  document.addEventListener("keydown", function(e){
+    if(e.key==="Escape" && drawerOpen) setDrawer(false);
+  });
   $("formBack").addEventListener("click", function(){ resetForm(); showView("bills"); });
 
   // ---- sort order (remembered on this device) + active category tab ----
@@ -567,7 +607,7 @@
     if(bills.length===0){
       listEl.innerHTML = '<div class="empty">' +
         '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>' +
-        '<p><strong style="color:var(--ink)">Nothing here yet.</strong><br>Add your first bill — name, amount, and due date are all it takes to start. You can also import a backup from Settings.</p>' +
+        '<p><strong style="color:var(--ink)">Nothing here yet.</strong><br>Add your first bill — name, amount, and due date are all it takes to start. You can also import a backup from the menu.</p>' +
         '<button type="button" class="btn btn-primary" id="emptyAdd">Add your first bill</button></div>';
       var eb = $("emptyAdd");
       if(eb) eb.addEventListener("click", function(){ resetForm(); showView("form"); $("fName").focus(); });
@@ -764,6 +804,7 @@
   $("importYes").addEventListener("click", function(){
     if(pendingImport){ bills = pendingImport; pendingImport = null; saveBills(); }
     $("importConfirm").classList.remove("show");
+    setDrawer(false);
     resetForm(); render(); showView("bills");
     toast($("listToast"), "Backup imported — your bills are loaded and saved on this device.");
   });
