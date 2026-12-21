@@ -249,7 +249,6 @@
           <option value="amount">Sort: Amount (high–low)</option>
         </select>
       </div>
-      <div class="tabs" id="catTabs" role="group" aria-label="Filter bills by category"></div>
     </div>
 
     <div id="billList"></div>
@@ -334,6 +333,14 @@
     <h2>Menu</h2>
     <button type="button" class="drawer-close" id="drawerClose" aria-label="Close menu"><span aria-hidden="true">✕</span></button>
   </div>
+
+    <section class="menu-item">
+      <button type="button" class="menu-row" id="categoriesRow" aria-expanded="false" aria-controls="categoriesBody">Categories<span class="chev" aria-hidden="true">▾</span></button>
+      <div class="menu-body" id="categoriesBody" role="region" aria-labelledby="categoriesRow" hidden>
+        <p class="hint" style="margin:0 0 4px">Tap a category to show only those bills.</p>
+        <div class="tabs" id="catTabsMenu" role="group" aria-label="Filter bills by category" style="margin-top:6px"></div>
+      </div>
+    </section>
 
     <section class="menu-item">
       <button type="button" class="menu-row" id="appearanceRow" aria-expanded="false" aria-controls="appearanceBody">Appearance<span class="chev" aria-hidden="true">▾</span></button>
@@ -509,10 +516,11 @@
     try { localStorage.setItem(SORT_KEY, sortMode); } catch(e){ /* choice lasts this session */ }
     render();
   });
-  $("catTabs").addEventListener("click", function(e){
+  $("catTabsMenu").addEventListener("click", function(e){
     var t = e.target.closest("[data-cat]"); if(!t) return;
     activeCat = t.getAttribute("data-cat");
     render();
+    setDrawer(false);
   });
 
   function normalizeBill(x, i){
@@ -605,7 +613,7 @@
       var n = 0; bills.forEach(function(b){ if(b.category===c) n++; });
       tabsHtml += '<button type="button" class="tab" data-cat="'+esc(c)+'" aria-pressed="'+(activeCat===c)+'">'+esc(c)+'<span class="count">'+n+'</span></button>';
     });
-    $("catTabs").innerHTML = tabsHtml;
+    $("catTabsMenu").innerHTML = tabsHtml;
 
     var scoped = activeCat==="all" ? bills : bills.filter(function(b){ return b.category===activeCat; });
     var dueTotal = 0, overdueCount = 0;
